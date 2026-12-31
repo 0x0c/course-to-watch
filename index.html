@@ -7,8 +7,8 @@
 <title>コースを時計に送る</title><link rel="stylesheet" href="page.css"></head>
 <body><main>
 <h1>コースを時計に送る</h1>
-<p id="lead">GPXファイルを選んでください。</p>
-<label id="pick"><input id="file" type="file"><span>GPXファイルを選ぶ</span></label>
+<p id="lead">コースのファイルを選んでください。GPX、TCX、FITを読めます。</p>
+<label id="pick"><input id="file" type="file"><span>ファイルを選ぶ</span></label>
 <p id="error" role="alert" hidden></p>
 <section id="course" hidden>
 <svg id="line" viewBox="0 0 320 220" role="img" aria-label="コースの形"><path id="edge"/><path id="path"/><circle id="goal" r="9"/><circle id="start" r="6"/></svg>
@@ -16,5 +16,12 @@
 <p id="about"></p><p id="note"></p>
 <button id="send" type="button">時計に送る</button>
 </section>
-<p class="small">GPXはこのスマートフォンの中で変換します。このページのサーバーには送りません。</p>
+<details><summary>StravaやGarmin Connectのコースを使う</summary>
+<p>どちらのアプリからもファイルを取り出せないので、SafariでWeb版を開きます。ファイルは「ファイル」アプリの「ダウンロード」に入ります。</p>
+<h2>Strava</h2>
+<ol><li>Safariでstrava.comを開き、ログインします。</li><li>アドレス欄の横のメニューから「デスクトップ用Webサイトを表示」を選びます。</li><li>「マイルート」で使うルートを開きます。</li><li>下向きの矢印を押し、「GPX」を選びます。</li></ol>
+<h2>Garmin Connect</h2>
+<ol><li>Safariでconnect.garmin.comを開き、ログインします。</li><li>「デスクトップ用Webサイトを表示」を選びます。</li><li>「トレーニングとプランニング」の「コース」で、使うコースを開きます。</li><li>「…」のメニューからダウンロードします。</li></ol>
+</details>
+<p class="small">ファイルはこのスマートフォンの中で変換します。このページのサーバーには送りません。</p>
 </main><script src="convert.js"></script><script src="page.js"></script></body></html>

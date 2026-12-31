@@ -7,23 +7,31 @@
   const $ = (id) => document.getElementById(id);
   let course = null;
 
-  // GPXの、トラック、なければルートの、最初の1本。
-  function read(xml) {
+  // 経路の最初の1本。GPXのトラックかルート、TCXのコースか記録、FIT。
+  async function read(file) {
+    const line = Course.readFit(await file.arrayBuffer()) || readXml(await file.text());
+    if (line.points.length < 2) throw new Error("このファイルには経路が入っていません。");
+    if (line.points.some(([la, lo]) => !(Math.abs(la) <= 85 && Math.abs(lo) <= 180))) {
+      throw new Error("ファイルの点に、緯度か経度が正しく入っていません。");
+    }
+    return line;
+  }
+
+  function readXml(xml) {
     const doc = new DOMParser().parseFromString(xml, "application/xml");
     const all = (from, tag) => [...from.getElementsByTagNameNS("*", tag)];
-    if (all(doc, "parsererror").length) throw new Error("GPXとして読めません。別のファイルを選んでください。");
-    for (const [kind, point] of [["trk", "trkpt"], ["rte", "rtept"]]) {
+    if (all(doc, "parsererror").length) throw new Error("コースとして読めません。GPX、TCX、FITのファイルを選んでください。");
+    const attributes = (e) => ["lat", "lon"].map((key) => parseFloat(e.getAttribute(key)));
+    const elements = (e) => ["LatitudeDegrees", "LongitudeDegrees"].map((tag) => parseFloat(all(e, tag)[0]?.textContent));
+    for (const [kind, point, place] of [["trk", "trkpt", attributes], ["rte", "rtept", attributes],
+                                        ["Course", "Position", elements], ["Activity", "Position", elements]]) {
       const lines = all(doc, kind).map((line) => ({
-        name: [...line.children].find((e) => e.localName === "name")?.textContent.trim().replace(/\s+/g, " ") || "",
-        points: all(line, point).map((e) => [parseFloat(e.getAttribute("lat")), parseFloat(e.getAttribute("lon"))]),
+        name: [...line.children].find((e) => e.localName.toLowerCase() === "name")?.textContent.trim().replace(/\s+/g, " ") || "",
+        points: (kind === "Course" ? all(line, "Track") : [line]).flatMap((part) => all(part, point)).map(place),
       })).filter((line) => line.points.length > 1);
-      if (!lines.length) continue;
-      if (lines[0].points.some(([la, lo]) => !(Math.abs(la) <= 85 && Math.abs(lo) <= 180))) {
-        throw new Error("GPXの点に、緯度か経度が正しく入っていません。");
-      }
-      return { ...lines[0], more: lines.length > 1 };
+      if (lines.length) return { ...lines[0], more: lines.length > 1 };
     }
-    throw new Error("このファイルには経路が入っていません。");
+    return { points: [] };
   }
 
   function draw(points) {
@@ -47,13 +55,13 @@
     $("error").hidden = $("course").hidden = true;
     document.body.className = "";
     try {
-      const gpx = read(await file.text());
-      course = Course.convert(gpx.points, AREA);
+      const line = await read(file);
+      course = Course.convert(line.points, AREA);
       draw(course.points);
-      $("name").value = (gpx.name || file.name.replace(/\.[^.]*$/, "")).slice(0, 40);
+      $("name").value = (line.name || file.name.replace(/\.[^.]*$/, "")).slice(0, 40);
       $("about").textContent = `${(course.metres / 1000).toFixed(1)} km`;
       const notes = [];
-      if (gpx.more) notes.push("経路が複数あるので、最初の1本だけを使います。");
+      if (line.more) notes.push("経路が複数あるので、最初の1本だけを使います。");
       if (course.tolerance > 2) notes.push(`長いコースなので、線を簡略にしました。ずれは最大${Math.round(course.tolerance)} mです。`);
       if (course.outside > course.metres * 0.9999) notes.push("コース全体が地図の範囲の外です。線だけが出て、道は出ません。");
       else if (course.outside > 0) notes.push(`${(course.outside / 1000).toFixed(1)} kmは地図の範囲の外です。そこでは線だけが出て、道は出ません。`);

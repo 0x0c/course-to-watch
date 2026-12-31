@@ -185,5 +185,46 @@
     throw new Error("コースが長すぎます。");
   }
 
-  root.Course = { convert, MAX_TEXT };
+  // FITファイルの位置の並びとコース名。FITでなければnull。
+  // 形は、ファイルの見出し、記録の並び、検査用の2バイト。記録は、形の定義か、定義に沿ったデータ。
+  function readFit(buffer) {
+    const view = new DataView(buffer), RECORD = 20, COURSE = 31, NONE = 0x7fffffff;
+    if (view.byteLength < 14 || view.getUint32(8) !== 0x2e464954) return null; // ".FIT"
+    const kinds = [], points = [];
+    let at = view.getUint8(0), name = "";
+    const end = Math.min(at + view.getUint32(4, true), view.byteLength);
+    while (at < end) {
+      const head = view.getUint8(at++), short = head & 0x80;
+      if (!short && head & 0x40) {
+        const little = view.getUint8(at + 1) === 0, kind = { number: view.getUint16(at + 2, little), little, fields: [], size: 0 };
+        const add = (count, from) => {
+          for (let i = 0; i < count; i++) {
+            const id = view.getUint8(from + i * 3), size = view.getUint8(from + i * 3 + 1);
+            if (from === at + 5) kind.fields.push({ id, size, offset: kind.size });
+            kind.size += size;
+          }
+          return from + count * 3;
+        };
+        let next = add(view.getUint8(at + 4), at + 5);
+        if (head & 0x20) next = add(view.getUint8(next), next + 1); // 独自の項目は、長さだけ数える
+        kinds[head & 15] = kind;
+        at = next;
+        continue;
+      }
+      const kind = kinds[short ? (head >> 5) & 3 : head & 15];
+      if (!kind || at + kind.size > end) throw new Error("FITファイルが途中で切れているか、壊れています。");
+      const field = (id) => kind.fields.find((f) => f.id === id);
+      if (kind.number === RECORD && field(0)?.size === 4 && field(1)?.size === 4) {
+        const [la, lo] = [0, 1].map((id) => view.getInt32(at + field(id).offset, kind.little));
+        if (la !== NONE && lo !== NONE) points.push([la, lo].map((v) => v * 180 / 2 ** 31));
+      } else if (kind.number === COURSE && field(5)) {
+        const bytes = new Uint8Array(buffer, at + field(5).offset, field(5).size), stop = bytes.indexOf(0);
+        name = new TextDecoder().decode(stop < 0 ? bytes : bytes.subarray(0, stop));
+      }
+      at += kind.size;
+    }
+    return { name, points, more: false };
+  }
+
+  root.Course = { convert, readFit, MAX_TEXT };
 })(globalThis);
