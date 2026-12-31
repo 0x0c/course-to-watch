@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- connect-srcがないので、このページはどこへもデータを送れない。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>コースを時計に送る</title><link rel="stylesheet" href="page.css"></head>
+<body><main>
+<h1>コースを時計に送る</h1>
+<p id="lead">GPXファイルを選んでください。</p>
+<label id="pick"><input id="file" type="file"><span>GPXファイルを選ぶ</span></label>
+<p id="error" role="alert" hidden></p>
+<section id="course" hidden>
+<svg id="line" viewBox="0 0 320 220" role="img" aria-label="コースの形"><path id="edge"/><path id="path"/><circle id="goal" r="9"/><circle id="start" r="6"/></svg>
+<label for="name">時計に出す名前</label><input id="name" type="text" maxlength="40" autocomplete="off">
+<p id="about"></p><p id="note"></p>
+<button id="send" type="button">時計に送る</button>
+</section>
+<p class="small">GPXはこのスマートフォンの中で変換します。このページのサーバーには送りません。</p>
+</main><script src="convert.js"></script><script src="page.js"></script></body></html>
